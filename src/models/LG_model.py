@@ -183,8 +183,8 @@ def build_pipeline(num_cols_present: list[str], cat_cols_present: list[str], ran
     ], sparse_threshold=1.0)  # keep sparse
 
     clf = LogisticRegression(
-        solver="saga", penalty="l2", C=0.2, max_iter=2000, tol=2e-3,
-        class_weight="balanced", random_state=random_state, n_jobs=1
+        solver="saga", l1_ratio=0, C=0.2, max_iter=2000, tol=2e-3,
+        class_weight="balanced", random_state=random_state
     )
     return Pipeline([("pre", pre), ("clf", clf)])
 
@@ -193,9 +193,9 @@ def fit_with_optional_cv(pipe: Pipeline, X_tr, y_tr, use_cv: bool, cv_splits: in
         pipe.fit(X_tr, y_tr)
         return pipe, None
     param_grid = [
-    {"clf__penalty": ["l2"], "clf__C": [0.05, 0.2]},                 # 2 points
-    {"clf__penalty": ["elasticnet"], "clf__l1_ratio": [0.2], "clf__C": [0.1]},  # 1 point
-]
+    {"clf__l1_ratio": [0], "clf__C": [0.05, 0.2]},       # L2: 2 points
+    {"clf__l1_ratio": [0.2], "clf__C": [0.1]},           # elastic net: 1 point
+    ]
     scorer = "average_precision"
     if groups is not None:
         cv = GroupKFold(n_splits=cv_splits)

@@ -2,32 +2,20 @@ name: lingpredict
 channels:
   - conda-forge
 dependencies:
-  - jupyter 
-  - matplotlib >= 3.8
-  - openpyxl >= 3.0
-  - pandas >= 2.0, < 3
-  - pip >= 24.0
-  - pyarrow 
-  - py-xgboost
   - python = 3.12
-  - scikit-learn >= 1.4
-  - sqlalchemy
-  - xgboost = 2.1.4
-  - pmdarima >= 2.0
-  - interpret
-  - pandera
-  - missingno
-  - pygam
-  - freetype = 2.13.3
-  - wordfreq
-  - editdistance
-  - unidecode
+  - pip >= 24.0
+  - jupyter
+  - numpy
+  - pandas >= 2.0, < 3
+  - pyarrow
   - fastparquet
-  - pip:
-      - cinemagoer
-      - lxml
-      - pynytimes
-      - pyjokes == 0.6.0
-      - plotly == 5.24.0
-      - seaborn == 0.13.2
-      - ucimlrepo
+  - scipy
+  - scikit-learn >= 1.9, < 1.10
+  - statsmodels >= 0.14
+  - matplotlib >= 3.8
+  - seaborn >= 0.13
+  - tqdm
+  - pandera
+  - wordfreq
+  - unidecode
+  - editdistance
