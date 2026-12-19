@@ -1,3 +1,5 @@
+set -e
+
 # Create logistic fits for Wordbank data
 printf '%.0s=' {1..80}; echo ""
 echo "Making logistic fits for Wordbank data"
