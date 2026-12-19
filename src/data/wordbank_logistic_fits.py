@@ -322,7 +322,9 @@ def compute_curve_fits(dfs, match_cols=['uni_lemma', 'token_clean']):
     results = primary.apply(combined_logistic_regression, axis=1)
 
     # Determine all columns needed for the results DataFrame
-    cols_to_keep = list(set(match_keys + ['token', 'token_clean', 'l1', 'category']))
+    #cols_to_keep = list(set(match_keys + ['token', 'token_clean', 'l1', 'category']))
+    # set scrambles column order
+    cols_to_keep = list(dict.fromkeys(['token_clean', 'token', 'uni_lemma', 'category', 'l1'] + match_keys))
     
     # Build the results DataFrame
     df_curve_fits = primary[cols_to_keep].copy()
