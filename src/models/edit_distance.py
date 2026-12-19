@@ -102,23 +102,23 @@ for split in splits:
             raise ValueError(f"ADD_PROMPT_DISTANCE=True but '{PROMPT_COL}' column is missing.")
         df[PROMPT_COL] = df[PROMPT_COL].astype(str)
 
-    # %%
-    # ====== SAMPLE AFTER CLEANING (pilot) ======
-    RNG_SEED = 42
-    N_PILOT  = 50           # how many unique items to keep
-    SAMPLE_BY = "token"       # choose: "root" or "token"
-
-    if SAMPLE_BY == "token":
-        uniq = df["token"].dropna().astype(str).str.lower().unique()
-        keep = pd.Series(uniq).sample(min(N_PILOT, len(uniq)), random_state=RNG_SEED).tolist()
-        df = df[df["token"].astype(str).str.lower().isin(keep)].copy()
-        print(f"[sample] kept {len(set(keep))} unique TOKENS → rows now {len(df):,}")
-
-    elif SAMPLE_BY == "root":
-        uniq = df[ROOT_COL].dropna().astype(str).str.lower().unique()
-        keep = pd.Series(uniq).sample(min(N_PILOT, len(uniq)), random_state=RNG_SEED).tolist()
-        df = df[df[ROOT_COL].astype(str).str.lower().isin(keep)].copy()
-        print(f"[sample] kept {len(set(keep))} unique ROOTS ({ROOT_COL}) → rows now {len(df):,}")
+#    # %%
+#    # ====== SAMPLE AFTER CLEANING (pilot) ======
+#    RNG_SEED = 42
+#    N_PILOT  = 50           # how many unique items to keep
+#    SAMPLE_BY = "token"       # choose: "root" or "token"
+#
+#    if SAMPLE_BY == "token":
+#        uniq = df["token"].dropna().astype(str).str.lower().unique()
+#        keep = pd.Series(uniq).sample(min(N_PILOT, len(uniq)), random_state=RNG_SEED).tolist()
+#        df = df[df["token"].astype(str).str.lower().isin(keep)].copy()
+#        print(f"[sample] kept {len(set(keep))} unique TOKENS → rows now {len(df):,}")
+#
+#    elif SAMPLE_BY == "root":
+#        uniq = df[ROOT_COL].dropna().astype(str).str.lower().unique()
+#        keep = pd.Series(uniq).sample(min(N_PILOT, len(uniq)), random_state=RNG_SEED).tolist()
+#        df = df[df[ROOT_COL].astype(str).str.lower().isin(keep)].copy()
+#        print(f"[sample] kept {len(set(keep))} unique ROOTS ({ROOT_COL}) → rows now {len(df):,}")
 
     # %%
     aoa_df = (
