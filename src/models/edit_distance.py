@@ -28,6 +28,25 @@ PROMPT_COL = "prompt"
 
 # %%
 
+# translate Spanish -> English using Wordbank unilemmas (replaces Google Translate)
+LANGTAB = "data/processed/language_translation_table.csv"
+eng = (pd.read_csv(LANGTAB, usecols=["uni_lemma", "English"])
+         .dropna(subset=["English"]))
+eng["English"] = (eng["English"]
+                  .str.replace("*", "", regex=False)
+                  .str.replace(r"\s*\(.*?\)", "", regex=True))   # drop "(animal)"-style notes
+eng = eng.assign(English=eng["English"].str.split(r"[;/]")).explode("English")
+eng["English"] = eng["English"].str.strip().str.lower()
+eng = eng[eng["English"] != ""].drop_duplicates()
+
+def lev(a, b):
+    """Edit distance and normalized edit distance, ignoring accents."""
+    if not isinstance(b, str):
+        return np.nan, np.nan
+    a, b = unidecode(a), unidecode(b)
+    d = editdistance.eval(a, b)
+    return d, d / max(len(a), len(b), 1)
+
 splits = ["train", "dev", "test"]
 
 for split in splits:
@@ -121,112 +140,25 @@ for split in splits:
 #        print(f"[sample] kept {len(set(keep))} unique ROOTS ({ROOT_COL}) → rows now {len(df):,}")
 
     # %%
-    aoa_df = (
-        df[['uni_lemma', 'median_aoa_p']]
-        .dropna(subset=['uni_lemma', 'median_aoa_p'])
-        .drop_duplicates(subset='uni_lemma')
-        .rename(columns={'uni_lemma': 'Word'})
-    )
-    print("aoa_df columns:", aoa_df.columns.tolist())
-    print(aoa_df.head())
+    # ------------- COGNATENESS FEATURES (Wordbank translations) -------------
+    pairs = (df[[ROOT_COL, "uni_lemma"]].drop_duplicates()
+               .merge(eng, on="uni_lemma", how="left"))
+    pairs[["levdist", "levdistfrac"]] = [lev(t, e) for t, e in zip(pairs[ROOT_COL], pairs["English"])]
 
+    # several English forms per concept: keep the closest one
+    feats = (pairs.sort_values("levdistfrac")
+                  .drop_duplicates([ROOT_COL, "uni_lemma"])
+                  .rename(columns={"English": "clean_translation"}))
+    feats["src_freq_lm"]  = [word_frequency(t, SRC_LANG) for t in feats[ROOT_COL]]
+    feats["dest_freq_lm"] = [word_frequency(e, DEST_LANG) if isinstance(e, str) else np.nan
+                             for e in feats["clean_translation"]]
 
-    # %%
-    # ------------- NYU-STYLE TRANSLATION FEATURES -------------
-    if USE_TRANSLATION:
-        try:
-            from googletrans import Translator
-            translator = Translator()
-        except Exception as e:
-            raise RuntimeError(
-                "googletrans not available. Install with: pip install googletrans==4.0.0-rc1"
-            ) from e
+    same = (feats[ROOT_COL] == feats["clean_translation"]).mean()
+    assert same < 0.5, f"{same:.0%} of words map to themselves; translation lookup probably failed"
+    print(f"[translation] {len(feats)} words; {feats['clean_translation'].isna().mean():.1%} without an English match")
 
-        # Translation cache
-        trans_cache = {}
-
-        FILLER_1 = {'to', 'i', 'we', 'you', 'they', 'he', 'she', 'the', "i'll"}
-
-        def translate_clean(word: str) -> str:
-            """Translate word SRC->DEST, then Pam-style clean: unidecode, lower, drop filler."""
-            if word in trans_cache:
-                return trans_cache[word]
-            if CLEAN_SKIP_APOSTROPHE and "'" in word:
-                # mimic NYU's skip; keep as-is
-                trans_cache[word] = word
-                return word
-            # translate (retry once on failure)
-            try:
-                time.sleep(API_SLEEP_SEC)
-                t = translator.translate(word, src=SRC_LANG, dest=DEST_LANG).text
-            except Exception:
-                time.sleep(0.5)
-                try:
-                    t = translator.translate(word, src=SRC_LANG, dest=DEST_LANG).text
-                except Exception:
-                    t = word  # fallback: keep original
-            ct = unidecode(t).lower().strip()
-            parts = ct.split()
-            if len(parts) == 2 and parts[0] in FILLER_1:
-                ct = parts[1]
-            elif len(parts) > 2 and parts[1] == "will":
-                ct = " ".join(parts[2:])
-            trans_cache[word] = ct
-            return ct
-
-        # Unique roots to process (lowercased already by clean_word)
-        roots = df[ROOT_COL].dropna().astype(str).str.lower().unique().tolist()
-        print(f"[translation] unique roots to process: {len(roots)}")
-
-        rows = []
-        for root in tqdm(roots, desc="Translating & computing cognateness"):
-            r = root.strip().lower()
-            trans = translate_clean(r)
-            # Levenshtein distance between root and cleaned translation
-            ld = editdistance.eval(r, trans)
-            denom = max(len(r), len(trans)) or 1
-            ldfrac = ld / denom
-            # AoA lookup (if translating TO English, look up AoA on translation; else on root)
-            if aoa_df is not None:
-                aoa_key = trans if DEST_LANG.lower() == "en" else r
-                hit = aoa_df.loc[aoa_df["Word"] == aoa_key]
-                aoa_val = float(hit["median_aoa_p"].iloc[0]) if not hit.empty else np.nan
-            else:
-                aoa_val = np.nan
-            # wordfreq in src/dest languages (LM frequencies)
-            src_freq_lm  = word_frequency(r, SRC_LANG)
-            dest_freq_lm = word_frequency(trans, DEST_LANG)
-
-            rows.append({
-                ROOT_COL: r,
-                "clean_translation": trans,
-                "levdist": ld,
-                "levdistfrac": ldfrac,
-                "aoa_lookup": aoa_val,
-                "src_freq_lm": src_freq_lm,
-                "dest_freq_lm": dest_freq_lm,
-            })
-
-        pam_features = pd.DataFrame(rows).drop_duplicates(subset=[ROOT_COL])
-        print(f"[translation] built pam_features: {pam_features.shape}")
-
-        # Write NYU-style text file (root, clean_trans, src_freq, levdist, levdistfrac, aoa)
-        with open(OUT_TXT, "w", encoding="utf-8") as fp:
-            for r in pam_features.itertuples(index=False):
-                line = ",".join([
-                    getattr(r, ROOT_COL),
-                    r.clean_translation,
-                    f"{r.src_freq_lm}",
-                    f"{r.levdist}",
-                    f"{r.levdistfrac:.4f}",
-                    f"" if np.isnan(r.aoa_lookup) else f"{r.aoa_lookup}",
-                ])
-                fp.write(line + "\n")
-        print(f"[save] Pam-style root features → {OUT_TXT}")
-
-        # Merge NYU-style features back to all rows by ROOT_COL
-        df = df.merge(pam_features, on=ROOT_COL, how="left")
-
+    feats.to_csv(f"data/processed/{split}_{SRC_LANG}_{DEST_LANG}_wordfeats.csv", index=False)
+    df = df.merge(feats, on=[ROOT_COL, "uni_lemma"], how="left")
 
 
     # %%

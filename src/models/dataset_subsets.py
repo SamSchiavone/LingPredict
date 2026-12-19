@@ -56,6 +56,7 @@ splits = ["train", "dev", "test"]
 
 for split in splits:
     df = load_table(f"data/processed/{split}_slam_with_features.parquet")
+    df = df[df["uni_lemma"].notna()]        # keep only words with a Wordbank entry
     # count how many rows per (l1,l2)
     pair_counts = df[['l1','l2']].value_counts()
     for (l1_val, l2_val), n in pair_counts.items():
