@@ -1,0 +1,13 @@
+model_type,rule,base_recall,enhanced_recall,base_f1,enhanced_f1,recall_ratio
+hgb,F1-max,0.611,0.491,0.32,0.352,0.804
+hgb,precision >= 0.20,0.701,0.801,0.313,0.326,1.143
+hgb,precision >= 0.25,0.375,0.559,0.308,0.353,1.491
+hgb,precision >= 0.30,0.197,0.39,0.243,0.344,1.982
+hgb,precision >= 0.35,0.127,0.285,0.189,0.316,2.252
+hgb,precision >= 0.40,0.095,0.215,0.154,0.28,2.262
+logistic,F1-max,0.64,0.537,0.297,0.308,0.84
+logistic,precision >= 0.20,0.553,0.645,0.296,0.307,1.168
+logistic,precision >= 0.25,0.12,0.307,0.166,0.279,2.548
+logistic,precision >= 0.30,0.056,0.1,0.095,0.15,1.79
+logistic,precision >= 0.35,0.033,0.039,0.061,0.071,1.178
+logistic,precision >= 0.40,0.02,0.021,0.039,0.04,1.039

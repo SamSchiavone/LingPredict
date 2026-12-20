@@ -45,8 +45,14 @@ printf '%.0s=' {1..80}; echo ""
 echo "Histogram-based Gradient Boosting model"
 printf '%.0s=' {1..80}; echo ""
 
-
 python "src/models/HGB_model.py"
+
+# Threshold sweep to achieve each precision target: measure recall and F1
+printf '%.0s=' {1..80}; echo ""
+echo "Threshold sweep"
+printf '%.0s=' {1..80}; echo ""
+
+python "src/models/threshold_sweep.py"
 
 printf '%.0s=' {1..80}; echo ""
 echo "DONE"
