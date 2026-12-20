@@ -29,6 +29,8 @@ from sklearn.metrics import (
 from sklearn.model_selection import StratifiedKFold, GroupKFold, GridSearchCV
 import joblib
 
+from predictions import save_predictions
+
 import warnings, re
 # Silence the setuptools deprecation noise emitted when sklearn/joblib spawn workers
 warnings.filterwarnings(
@@ -355,6 +357,7 @@ def run_once(run_name: str,
     (outdir / f"{run_name}_metrics_DEV.json").write_text(json.dumps(dev_metrics, indent=2))
     joblib.dump(pipe, outdir / f"{run_name}_pipeline.joblib")
     (outdir / f"{run_name}_threshold.json").write_text(json.dumps({"threshold": float(thresh)}, indent=2))
+    save_predictions(df_dev, p_dev, f"lr_{run_name}", "dev")
 
     # --- coefficients (robust to transforms; length-safe) ---
     coef = pipe.named_steps["clf"].coef_.ravel()
@@ -401,6 +404,7 @@ def run_once(run_name: str,
         }
     }
     (outdir / f"{run_name}_metrics.json").write_text(json.dumps(full_metrics, indent=2))
+    save_predictions(df_test, p_te, f"lr_{run_name}", "test")
 
     print("-"*72)
     print(f"{run_name.upper()} — TEST")

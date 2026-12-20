@@ -14,7 +14,7 @@ from sklearn.impute import SimpleImputer
 from sklearn.ensemble import HistGradientBoostingClassifier
 from sklearn.metrics import (roc_auc_score, average_precision_score,
                              precision_recall_curve, classification_report, confusion_matrix)
-
+from predictions import save_predictions
 
 
 # ---- Paths: EDIT THESE ----
@@ -200,6 +200,7 @@ def run_tree_once(run_name: str,
     (outdir / f"{run_name}_tree_metrics_DEV.json").write_text(json.dumps(dev_metrics, indent=2))
     import joblib; joblib.dump(pipe_tree, outdir / f"{run_name}_tree_pipeline.joblib")
     (outdir / f"{run_name}_tree_threshold.json").write_text(json.dumps({"threshold": float(thresh)}, indent=2))
+    save_predictions(df_dev, p_dev, run_name, "dev")
 
     print("\n" + "="*72)
     print(f"{run_name.upper()} (HGB) — DEV ONLY")
@@ -227,7 +228,10 @@ def run_tree_once(run_name: str,
         "classification_report": te_rep,
         "confusion_matrix": te_cm,
     }}
+
+    # Save TEST artifacts
     (outdir / f"{run_name}_tree_metrics.json").write_text(json.dumps(full_metrics, indent=2))
+    save_predictions(df_test, p_te, run_name, "test")
 
     print("-"*72)
     print(f"{run_name.upper()} (HGB) — TEST")

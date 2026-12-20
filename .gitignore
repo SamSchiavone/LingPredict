@@ -226,3 +226,4 @@ data/processed/*_wordfeats.csv
 figs/
 outputs_notebook/
 Gradient_boosting_outputs_notebook/
+results/predictions/
